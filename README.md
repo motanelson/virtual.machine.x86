@@ -1,2 +1,2 @@
-# virtual.machine.xs
-X sharp virtual machine simulator
+# virtual.machine.x86
+x86 virtual machine simulator
