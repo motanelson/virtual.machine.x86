@@ -2,6 +2,11 @@
 using System.Collections.Generic;
 using System.Text;
 using Sys = Cosmos.System;
+using System.IO;
+using Cosmos.HAL.BlockDevice.Registers;
+using System.Diagnostics.Metrics;
+
+
 
 namespace simul
 {
@@ -11,6 +16,8 @@ namespace simul
         
 
     {
+        Sys.FileSystem.CosmosVFS fs;
+
         // Virtual registers
         int AX;
         int BX;
@@ -30,44 +37,56 @@ namespace simul
 
         protected override void BeforeRun()
         {
+            fs = new Sys.FileSystem.CosmosVFS();
+            Sys.FileSystem.VFS.VFSManager.RegisterVFS(fs);
+
             Console.BackgroundColor = ConsoleColor.White;
             Console.ForegroundColor = ConsoleColor.Black;
             Console.Clear();
 
-            Console.WriteLine("X# Virtual Machine");
-            Console.WriteLine("=================");
-            Console.WriteLine("Cosmos OS 2");
+            
         }
 
         protected override void Run()
         {
-            Console.WriteLine();
-            Console.WriteLine("Press ENTER to run X# simulation.");
-            Console.ReadLine();
+            Console.Write("File name: ");
+            string filename = "0:\\" + Console.ReadLine();
 
-            InitializeMachine();
+            if (filename == null || filename.Length == 0)
+                filename = "my.asm";
+
+            string[] lines = new string[3000];
+
+            // Load existing file or create an empty document
+            string[] lines2 = new string[0];
+            if (File.Exists(filename))
+            {
+                string content = File.ReadAllText(filename);
+                content = content.Replace("\r", "");
+                string[] parts = content.Split('\n');
+                 lines2 = new string[parts.Length];
+                string s = "";
+                int Counters = 0;
+                foreach (string line in parts)
+                {
+                    s = line.Trim();
+                    if (s != "") lines2[Counters] = s;
+
+                    Counters++;
+                }
+            }
+
+            InitializeMachine(lines2);
             Execute();
 
             Console.WriteLine();
             Console.WriteLine("Returned to main loop.");
         }
 
-        void InitializeMachine()
+        void InitializeMachine(string[] s)
         {
             // X# virtual program
-            memory = new string[]
-            {
-            "@START",
-            "MOV AX 10",
-            "MOV CX 100",
-            "CALL ROUTINE",
-            "MOV AX 50",
-            "HLT",
-
-            "@ROUTINE",
-            "MOV BX 25",
-            "RET"
-            };
+            memory = s;
 
             // Initialize virtual stack
             stack = new int[32];
